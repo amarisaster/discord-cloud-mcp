@@ -1,0 +1,36 @@
+{
+  "name": "discord-cloud-mcp",
+  "version": "1.0.0",
+  "description": "Discord MCP Server on Cloudflare Workers - Full Discord API access via Model Context Protocol",
+  "main": "src/index.ts",
+  "type": "module",
+  "scripts": {
+    "deploy": "wrangler deploy",
+    "dev": "wrangler dev",
+    "tail": "wrangler tail"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.25.1",
+    "agents": "^0.2.35",
+    "zod": "^3.22.0"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20251221.0",
+    "typescript": "^5.9.3",
+    "wrangler": "^4.56.0"
+  },
+  "keywords": [
+    "discord",
+    "mcp",
+    "cloudflare",
+    "model-context-protocol",
+    "ai",
+    "bot"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ItsAmaris/discord-cloud-mcp.git"
+  },
+  "license": "MIT",
+  "author": "Amaris"
+}
