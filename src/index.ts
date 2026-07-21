@@ -20,6 +20,10 @@ const DISCORD_API = 'https://discord.com/api/v10';
 interface Env {
   DISCORD_CLOUD: DurableObjectNamespace<DiscordCloud>;
   DISCORD_TOKEN: string;
+  // Optional access key. When set, /mcp + /sse require it (Bearer header or
+  // ?k=/?key=). Unset = open (dev). Set it in production — an open /mcp lets
+  // anyone with the worker URL drive your Discord bot.
+  MCP_KEY?: string;
 }
 
 // Helper to make Discord API requests
@@ -552,6 +556,15 @@ export class DiscordCloud extends McpAgent<Env> {
   }
 }
 
+// Constant-time-ish string compare (folds length into the result so it doesn't
+// early-return and leak the key length).
+function safeEqual(a: string, b: string): boolean {
+  let r = a.length ^ b.length;
+  const n = Math.max(a.length, b.length);
+  for (let i = 0; i < n; i++) r |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
+  return r === 0;
+}
+
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext) {
     const url = new URL(request.url);
@@ -570,6 +583,24 @@ export default {
       }, null, 2), {
         headers: { 'Content-Type': 'application/json' }
       });
+    }
+
+    // ── Access gate ────────────────────────────────────────────────────────
+    // /mcp + /sse expose the full Discord tool surface (send/read as the bot,
+    // webhooks, moderation). When MCP_KEY is set, they require it:
+    // `Authorization: Bearer <key>` or `?k=<key>`/`?key=<key>`. Enforced ONLY
+    // when the secret is configured, so a fresh clone isn't locked out before
+    // you set it — but set it in production or the bot is open to anyone who
+    // learns the worker URL. /health stays open.
+    if (env.MCP_KEY) {
+      const authHeader = request.headers.get('Authorization');
+      const bearer = authHeader?.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+      const qk = url.searchParams.get('k') || url.searchParams.get('key') || '';
+      if (!safeEqual(bearer, env.MCP_KEY) && !safeEqual(qk, env.MCP_KEY)) {
+        return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+          status: 401, headers: { 'Content-Type': 'application/json' },
+        });
+      }
     }
 
     // SSE endpoint

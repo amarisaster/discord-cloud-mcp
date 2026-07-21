@@ -41,6 +41,11 @@ npm install
 # Set your bot token as a secret
 npx wrangler secret put DISCORD_TOKEN
 # Paste your bot token when prompted
+
+# STRONGLY RECOMMENDED — access key gating /mcp + /sse (see SECURITY.md).
+# Without it, anyone with your worker URL can drive your bot.
+npx wrangler secret put MCP_KEY
+# Then send it on MCP requests: Authorization: Bearer <MCP_KEY>  (or ?k=<MCP_KEY>)
 ```
 
 ### 4. Deploy

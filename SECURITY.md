@@ -4,6 +4,22 @@ Discord Cloud is an MCP server for Discord bot integration, deployed on Cloudfla
 
 ---
 
+## 🔒 REQUIRED: Set an Access Key
+
+**The `/mcp` and `/sse` endpoints expose your bot's full tool surface — sending/reading messages, webhooks, moderation, all as your bot.** Set the `MCP_KEY` secret or those endpoints are open to anyone who learns your worker URL (they leak easily — screenshots, chat logs). Without the key, someone with the URL drives your bot using the token your worker already holds; they never need your bot token.
+
+```bash
+wrangler secret put MCP_KEY   # any long random string
+```
+
+Then send it on every MCP request as either:
+- `Authorization: Bearer <MCP_KEY>`, or
+- `?k=<MCP_KEY>` / `?key=<MCP_KEY>`  (for clients that can't set headers)
+
+> **Migration note:** the gate is enforced *only when `MCP_KEY` is set*, so pulling this repo won't lock you out before you configure it — but an unset key means an **open bot.** Set the key and update your client to send it in the same change, or a live session locks out the moment you set it. `/health` stays open.
+
+---
+
 ## 🔑 Key Security Features
 
 ### Your Bot, Your Worker
